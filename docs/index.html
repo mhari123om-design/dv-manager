@@ -1,0 +1,1199 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DV Manager - Disbursement Voucher System</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{
+      --blue:#0038a8; /* PH blue */
+      --red:#ce1126;  /* PH red */
+      --gold:#fcd116; /* PH sun */
+      --ink:#1f2937; --muted:#6b7280; --line:#dbe2ea; --bg:#f4f7fb; --paper:#fff;
+      --teal:#0f766e; --teal2:#134e4a;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.35}
+    .hidden{display:none !important}
+    button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;border-radius:8px;font-size:14px;cursor:pointer}
+    button:hover{background:#f9fafb}
+    button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+    button.primary:hover{background:#002e8a}
+    button.gold{background:var(--gold);color:#3a2a00;border-color:#e6bf12;font-weight:700}
+    button.danger{color:var(--red);border-color:#fecaca}
+    input,select,textarea{font:inherit}
+    .muted{color:var(--muted)} .small{font-size:12px}
+
+    /* Login */
+    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+      background:linear-gradient(135deg, rgba(0,56,168,.08), rgba(206,17,38,.06)), linear-gradient(180deg,#f8fbff,#f4f7fb);}
+    .login-card{width:100%;max-width:980px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.06);overflow:hidden;display:grid;grid-template-columns:1.1fr 1fr}
+    .login-hero{padding:36px 32px;background:linear-gradient(160deg,var(--blue),#1d4ed8);color:#fff;position:relative}
+    .login-hero:after{content:"";position:absolute;right:-60px;bottom:-60px;width:220px;height:220px;border-radius:50%;background:rgba(252,209,22,.18)}
+    .brand-badge{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);padding:8px 12px;border-radius:999px;font-size:13px;margin-bottom:18px}
+    .sun{width:18px;height:18px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(252,209,22,.25);display:inline-block}
+    .login-hero h1{margin:0 0 10px;font-size:34px;line-height:1.1}
+    .login-hero p{margin:0 0 18px;color:rgba(255,255,255,.9);max-width:420px}
+    .hero-points{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+    .hero-points li{padding-left:18px;position:relative;color:rgba(255,255,255,.95);font-size:14px}
+    .hero-points li:before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+    .ph-bar{height:8px;background:linear-gradient(90deg,var(--blue) 0 33%,var(--red) 33% 66%,var(--gold) 66% 100%)}
+    .login-form{padding:34px 30px}
+    .login-form h2{margin:0 0 6px;font-size:24px;color:#0f172a}
+    .login-form p{margin:0 0 18px;color:var(--muted);font-size:14px}
+    .field{margin-bottom:12px}
+    .field label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px}
+    .field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .link{background:none;border:none;color:var(--blue);padding:0;text-decoration:underline;cursor:pointer;font-size:13px}
+    .msg{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:13px;display:none}
+    .msg.err{display:block;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+    .msg.ok{display:block;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+    .msg.info{display:block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+
+    /* App shell */
+    .shell{max-width:1400px;margin:0 auto;padding:16px}
+    .topbar{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+    .app-title{display:flex;align-items:center;gap:12px}
+    .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(160deg,var(--blue),#1d4ed8);display:flex;align-items:center;justify-content:center;color:var(--gold);font-weight:900;font-size:18px;box-shadow:inset 0 0 0 2px rgba(252,209,22,.35)}
+    .app-title h1{margin:0;font-size:22px;color:#0f172a}
+    .app-title .sub{font-size:12px;color:var(--muted)}
+    .userbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .pill{padding:6px 10px;border-radius:999px;background:#f1f5f9;font-size:12px;color:#334155}
+    .pill.ok{background:#ecfdf5;color:#166534} .pill.warn{background:#fffbeb;color:#92400e}
+    .nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .nav button{border-radius:999px}
+    .nav button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+    .grid-main{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+    .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+    .card-h{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+    .card-h h2{margin:0;font-size:16px}
+    .card-b{padding:18px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+    .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+    .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+    .stat .v{font-size:24px;font-weight:800;margin-top:4px;color:#0f172a}
+    .stat.blue{border-top:4px solid var(--blue)} .stat.red{border-top:4px solid var(--red)} .stat.gold{border-top:4px solid var(--gold)} .stat.teal{border-top:4px solid var(--teal)}
+
+    /* Voucher */
+    .voucher{background:#fff;padding:22px;border:1px solid #9ca3af}
+    .vhead{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;border-bottom:3px solid var(--blue);padding-bottom:12px;margin-bottom:14px}
+    .company input{width:100%;border:none;border-bottom:1px dashed #cbd5e1;padding:2px 0;font-size:13px;background:transparent}
+    .company .name{font-size:17px;font-weight:800;color:#0f172a;margin-bottom:4px}
+    .vtitle{text-align:center}
+    .vtitle h3{margin:0;font-size:24px;text-transform:uppercase;letter-spacing:.5px;color:#0f172a}
+    .vtitle p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+    .meta{text-align:right;font-size:13px}
+    .meta .mr{display:flex;justify-content:flex-end;gap:8px;margin-bottom:6px;align-items:center}
+    .meta label{color:var(--muted);min-width:52px;text-align:right}
+    .meta input{width:170px;padding:5px 6px;border:1px solid var(--line);border-radius:4px;font-size:13px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-bottom:14px}
+    .form-grid .full{grid-column:1/-1}
+    table{width:100%;border-collapse:collapse}
+    .particulars th,.particulars td{border:1px solid #9ca3af;padding:8px;vertical-align:top}
+    .particulars th{background:#f8fafc;font-size:12px;text-align:left}
+    .particulars td input{width:100%;border:none;padding:4px;font-size:14px;background:transparent;outline:none}
+    .particulars td input[type=number]{text-align:right}
+    .particulars .num{width:46px;text-align:center;color:var(--muted);font-size:13px}
+    .particulars .acct{width:160px}.particulars .amt{width:170px}.particulars .act{width:44px;text-align:center}
+    .row-del{border:none;background:transparent;color:#9ca3af;font-size:18px;cursor:pointer;padding:0 4px}
+    .row-del:hover{color:var(--red);background:transparent}
+    .totals{margin-top:10px;display:grid;grid-template-columns:1fr 280px;gap:14px;align-items:start}
+    .aw .box{min-height:44px;padding:10px;border:1px solid #9ca3af;background:#fafafa;margin-top:4px;font-style:italic}
+    .total-box table td{padding:6px 8px;font-size:14px}
+    .total-box table td:last-child{text-align:right;font-weight:700;width:140px}
+    .total-box .grand{border-top:2px solid #111827;font-size:16px}
+    .sigs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px}
+    .sig{text-align:center;font-size:12px}
+    .sig .line{border-bottom:1px solid #111827;min-height:42px;margin-bottom:6px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+    .sig .line input{width:100%;border:none;text-align:center;font-size:14px;outline:none;background:transparent}
+    .sig .label{font-weight:700;color:#374151}
+    .sig .d{margin-top:8px;color:var(--muted);display:flex;gap:6px;justify-content:center;align-items:center}
+    .sig .d input{width:110px;border:none;border-bottom:1px solid #9ca3af;font-size:12px;padding:2px;text-align:center}
+    .vfoot{margin-top:18px;padding-top:10px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+
+    .status-badge{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#f3f4f6;color:#374151}
+    .status-Prepared{background:#eff6ff;color:#1d4ed8}.status-For-Approval{background:#fff7ed;color:#c2410c}.status-Approved{background:#ecfeff;color:#0e7490}
+    .status-Check-Issued{background:#f5f3ff;color:#6d28d9}.status-Released-Deposited{background:#fefce8;color:#a16207}.status-Cleared-Paid{background:#ecfdf5;color:#047857}
+    .status-Returned,.status-On-Hold{background:#fef2f2;color:#b91c1c}
+    .vbox{margin-bottom:10px;padding:10px 12px;border-radius:8px;border:1px solid #fde68a;background:#fffbeb;font-size:12px}
+    .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .mini{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px}
+    .mini .k{font-size:11px;color:var(--muted);text-transform:uppercase}.mini .v{font-size:20px;font-weight:700;margin-top:4px}
+
+    .reg-wrap{overflow:auto}
+    .reg th,.reg td{padding:10px 8px;border-bottom:1px solid #e5e7eb;font-size:13px;text-align:left;white-space:nowrap}
+    .reg th{background:#f8fafc;color:#374151;position:sticky;top:0}
+    .link-btn{border:none;background:none;color:var(--blue);cursor:pointer;padding:0;font-size:13px;text-decoration:underline}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .toolbar input,.toolbar select{padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+    .note{padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid var(--line);font-size:13px;color:#475569}
+
+    @media (max-width:1100px){.grid-main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.login-card{grid-template-columns:1fr}.vhead{grid-template-columns:1fr}.meta{text-align:left}.meta .mr{justify-content:flex-start}.meta label{text-align:left}.sigs{grid-template-columns:repeat(2,1fr)}.totals{grid-template-columns:1fr}}
+    @media (max-width:700px){.form-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.sigs{grid-template-columns:1fr}}
+    @media print{
+      body{background:#fff}.no-print,.login-wrap{display:none !important}
+      .shell{max-width:none;padding:0}.card{border:none;box-shadow:none}.card-h{display:none}.card-b{padding:0}
+      .voucher{border:none;padding:0}.stats,.nav,#settingsView,#registerView .card-h .toolbar,.how-card{display:none !important}
+      .row-del,.add-row-btn{display:none !important}.particulars .act-col{display:none}
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div>
+        <div class="ph-bar"></div>
+        <div class="login-hero">
+          <div class="brand-badge"><span class="sun"></span> DV Manager â€¢ Philippines</div>
+          <h1>Disbursement Voucher Manager</h1>
+          <p>A simple, professional system for making, marking, tracking, and reporting disbursement vouchers.</p>
+          <ul class="hero-points">
+            <li>Auto-make DVs (number, total, amount in words)</li>
+            <li>Auto-mark status (Prepared to Cleared/Paid)</li>
+            <li>Track outstanding checks and export reports</li>
+            <li>Works on Windows or Mac (desktop-style app)</li>
+            <li>Local storage + optional cloud database connectivity</li>
+          </ul>
+          <p style="margin-top:22px;font-size:12px;color:rgba(255,255,255,.75)">Made with care for Finance Officers & Bookkeepers.</p>
+        </div>
+      </div>
+      <div class="login-form">
+        <h2>Sign in</h2>
+        <p>Secure access to the DV workspace (local or global cloud login).</p>
+
+        <div class="field">
+          <label>Login Mode</label>
+          <select id="authMode" onchange="toggleAuthMode()">
+            <option value="local">Local Login (this device)</option>
+            <option value="supabase">Secure Cloud Login (Email + Password, multi-user)</option>
+          </select>
+        </div>
+
+        <div id="localLoginBox">
+          <div class="field"><label>Username</label><input id="loginUser" placeholder="Enter username" autocomplete="username" /></div>
+          <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password" /></div>
+          <div class="row" style="margin-top:8px;">
+            <button class="primary" onclick="doLogin()">Login</button>
+            <button class="link" onclick="showReset()">Forgot / Change password?</button>
+          </div>
+        </div>
+
+        <div id="cloudLoginBox" class="hidden">
+          <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="username" /></div>
+          <div class="field"><label>Password</label><input id="loginCloudPass" type="password" placeholder="Enter password" autocomplete="current-password" /></div>
+          <div class="row" style="margin-top:8px;">
+            <button class="primary" onclick="doCloudLogin()">Login</button>
+            <button onclick="doCloudSignup()">Create Account</button>
+          </div>
+          <p class="small muted" style="margin-top:10px;">For multi-user global access: create user accounts with email + password. (Requires Supabase URL/key in Settings.)</p>
+        </div>
+
+        <div id="loginMsg" class="msg"></div>
+
+        <div id="resetBox" class="hidden" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
+          <h3 style="margin:0 0 6px;font-size:16px;">Password reset</h3>
+          <p class="small muted" style="margin:0 0 10px;">Local mode: phone OTP reset. Cloud mode: email password reset link.</p>
+          <div id="localResetBox">
+            <div class="field"><label>Registered Phone Number</label><input id="resetPhone" placeholder="e.g. 09XXXXXXXXX" /></div>
+            <div class="row" style="margin-bottom:10px;"><button onclick="sendOTP()">Send OTP</button><span id="otpHint" class="small muted"></span></div>
+            <div class="field"><label>Enter OTP Code</label><input id="resetOtp" placeholder="6-digit code" /></div>
+            <div class="field"><label>New Password</label><input id="resetNewPass" type="password" placeholder="New password" /></div>
+            <div class="row"><button class="primary" onclick="verifyAndReset()">Verify & Update Password</button></div>
+          </div>
+          <div id="cloudResetBox" class="hidden">
+            <div class="field"><label>Account Email</label><input id="resetEmail" type="email" placeholder="name@example.com" /></div>
+            <div class="row"><button class="primary" onclick="sendCloudReset()">Send Password Reset Email</button></div>
+          </div>
+          <div id="resetMsg" class="msg"></div>
+        </div>
+
+        <div class="note" style="margin-top:18px;">
+          <strong>Default local login (first time):</strong> username <code>admin</code> / password <code>admin123</code><br/>
+          <span class="small muted">For global secure multi-user access, use Supabase Cloud Login after configuring Supabase in Settings.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="appView" class="shell hidden">
+    <div class="topbar no-print">
+      <div class="app-title">
+        <div class="logo">DV</div>
+        <div>
+          <h1>DV Manager</h1>
+          <div class="sub">Disbursement Voucher Automation â€¢ Professional Finance Workspace</div>
+        </div>
+      </div>
+      <div class="userbox">
+        <span id="dbStatusPill" class="pill warn">Database: Local (this device)</span>
+        <span id="userPill" class="pill">User: admin</span>
+        <button onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="stats no-print">
+      <div class="stat blue"><div class="k">Saved DVs</div><div class="v" id="statCount">0</div></div>
+      <div class="stat gold"><div class="k">Total Amount</div><div class="v" id="statTotal">0.00</div></div>
+      <div class="stat red"><div class="k">Outstanding Checks</div><div class="v" id="statOutstanding">0</div></div>
+      <div class="stat teal"><div class="k">Cleared / Paid</div><div class="v" id="statCleared">0</div></div>
+    </div>
+
+    <div class="nav no-print">
+      <button id="navVoucher" class="active" onclick="showTab('voucher')">DV Maker</button>
+      <button id="navRegister" onclick="showTab('register')">DV Register / Monitoring</button>
+      <button id="navSettings" onclick="showTab('settings')">Settings / Database</button>
+    </div>
+
+    <!-- VOUCHER TAB -->
+    <div id="voucherView">
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-h">
+            <h2>Disbursement Voucher (Auto-Make & Auto-Mark)</h2>
+            <div class="row no-print">
+              <button onclick="newDV()">+ New DV</button>
+              <button class="primary" onclick="saveDV()">Save / Mark DV</button>
+              <button onclick="window.print()">Print / Save as PDF</button>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="voucher" id="voucherArea">
+              <div class="vhead">
+                <div class="company">
+                  <input class="name" id="companyName" value="Far West Lending Investor & Development Inc." placeholder="Company / Organization Name" />
+                  <input id="companyAddress" placeholder="Company address (optional)" />
+                  <input id="companyContact" placeholder="Contact / TIN (optional)" />
+                </div>
+                <div class="vtitle">
+                  <h3>Disbursement Voucher</h3>
+                  <p>Payment Authorization & Record</p>
+                </div>
+                <div class="meta">
+                  <div class="mr"><label for="dvNo">DV No.</label><input id="dvNo" /></div>
+                  <div class="mr"><label for="dvDate">Date</label><input id="dvDate" type="date" /></div>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field"><label for="payee">Payee</label><input id="payee" placeholder="Name of payee / supplier / employee" /></div>
+                <div class="field"><label for="mode">Mode of Payment</label>
+                  <select id="mode"><option>Check</option><option>Cash</option><option>Bank Transfer</option><option>Other</option></select>
+                </div>
+                <div class="field"><label for="checkNo">Check No. / Reference No.</label><input id="checkNo" placeholder="e.g. CHK-001234" /></div>
+                <div class="field"><label for="checkDate">Check / Transaction Date</label><input id="checkDate" type="date" /></div>
+                <div class="field full"><label for="purpose">Purpose / Particulars</label><textarea id="purpose" rows="2" placeholder="Describe the purpose of this disbursement"></textarea></div>
+              </div>
+
+              <div class="row" style="justify-content:space-between;margin:14px 0 8px;">
+                <div style="font-size:12px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.04em;">Particulars / Breakdown</div>
+                <div class="small muted">Amounts auto-total</div>
+              </div>
+              <table class="particulars">
+                <thead><tr><th class="num">#</th><th>Description</th><th class="acct">Account Code</th><th class="amt">Amount (PHP)</th><th class="act act-col no-print"></th></tr></thead>
+                <tbody id="particularsBody"></tbody>
+              </table>
+              <button class="add-row-btn no-print" style="margin-top:8px;font-size:13px;padding:7px 10px;" onclick="addRow()">+ Add line item</button>
+
+              <div class="totals">
+                <div class="aw">
+                  <label style="font-size:12px;color:var(--muted);font-weight:700;">Amount in Words</label>
+                  <div class="box" id="amountWords">Zero Pesos Only</div>
+                </div>
+                <div class="total-box">
+                  <table>
+                    <tr><td>Subtotal</td><td id="subtotalDisplay">0.00</td></tr>
+                    <tr class="grand"><td>Total Amount</td><td id="totalDisplay">PHP 0.00</td></tr>
+                  </table>
+                </div>
+              </div>
+
+              <div class="form-grid" style="margin-top:16px;">
+                <div class="field"><label for="status">DV Status (Auto-mark)</label>
+                  <select id="status" onchange="syncStatusBadge(); renderValidation();">
+                    <option>Prepared</option><option>For Approval</option><option>Approved</option><option>Check Issued</option>
+                    <option>Released/Deposited</option><option>Cleared/Paid</option><option>Returned</option><option>On Hold</option>
+                  </select>
+                </div>
+                <div class="field"><label for="remarks">Remarks / Flags</label><input id="remarks" placeholder="e.g. Complete docs attached / Missing OR" /></div>
+                <div class="field"><label for="clearedDate">Cleared Date (check monitoring)</label><input id="clearedDate" type="date" /></div>
+                <div class="field"><label>&nbsp;</label><div class="small muted" style="padding:10px 0;">Tip: entering approval/check/cleared details auto-marks the status.</div></div>
+              </div>
+
+              <div class="sigs">
+                <div class="sig"><div class="line"><input id="preparedBy" placeholder="Name" /></div><div class="label">Prepared By</div><div class="d">Date: <input id="preparedDate" type="date" /></div></div>
+                <div class="sig"><div class="line"><input id="checkedBy" placeholder="Name" /></div><div class="label">Checked By</div><div class="d">Date: <input id="checkedDate" type="date" /></div></div>
+                <div class="sig"><div class="line"><input id="approvedBy" placeholder="Name" /></div><div class="label">Approved By</div><div class="d">Date: <input id="approvedDate" type="date" /></div></div>
+                <div class="sig"><div class="line"><input id="receivedBy" placeholder="Name / Signature" /></div><div class="label">Received By / Payee</div><div class="d">Date: <input id="receivedDate" type="date" /></div></div>
+              </div>
+
+              <div class="vfoot"><span id="footerLeft">Disbursement Voucher Record</span><span id="footerRight"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-h">
+              <h2>Status & Auto-Mark</h2>
+              <span id="statusBadge" class="status-badge status-Prepared">Prepared</span>
+            </div>
+            <div class="card-b">
+              <p class="small muted" style="margin-top:0;">The system auto-marks status when you fill key fields. You can also mark manually.</p>
+              <div class="row" style="margin-bottom:10px;">
+                <button onclick="markStatus('For Approval')">For Approval</button>
+                <button onclick="markStatus('Approved')">Approved</button>
+                <button onclick="markStatus('Check Issued')">Check Issued</button>
+                <button onclick="markStatus('Released/Deposited')">Released/Deposited</button>
+                <button onclick="markStatus('Cleared/Paid')">Cleared/Paid</button>
+              </div>
+              <div id="validationBox" class="vbox" style="display:none;"></div>
+              <div class="summary">
+                <div class="mini"><div class="k">Saved DVs</div><div class="v" id="statCount2">0</div></div>
+                <div class="mini"><div class="k">Total Amount</div><div class="v" id="statTotal2">0.00</div></div>
+                <div class="mini"><div class="k">Outstanding Checks</div><div class="v" id="statOutstanding2">0</div></div>
+                <div class="mini"><div class="k">Cleared / Paid</div><div class="v" id="statCleared2">0</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-h"><h2>Quick Guide</h2></div>
+            <div class="card-b">
+              <div class="note" style="margin-bottom:8px;"><strong>1. Make:</strong> Fill payee, purpose, and line items. Total and amount-in-words auto-calculate.</div>
+              <div class="note" style="margin-bottom:8px;"><strong>2. Mark:</strong> Enter approval/check/cleared details or click a status button. Status auto-marks.</div>
+              <div class="note"><strong>3. Save/Track:</strong> Save the DV, print/save PDF, and monitor outstanding checks in the Register.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGISTER TAB -->
+    <div id="registerView" class="hidden">
+      <div class="card">
+        <div class="card-h">
+          <h2>DV Register / Check Monitoring</h2>
+          <div class="toolbar no-print">
+            <input id="search" placeholder="Search payee / DV no / check no" oninput="renderRegister()" />
+            <select id="filterStatus" onchange="renderRegister()">
+              <option value="">All statuses</option>
+              <option>Prepared</option><option>For Approval</option><option>Approved</option><option>Check Issued</option>
+              <option>Released/Deposited</option><option>Cleared/Paid</option><option>Returned</option><option>On Hold</option>
+            </select>
+            <button onclick="exportCSV()">Export CSV</button>
+            <button onclick="backupData()">Backup (JSON)</button>
+            <button onclick="document.getElementById('restoreInput2').click()">Import/Restore</button>
+            <input id="restoreInput2" type="file" accept=".json,.csv" style="display:none" onchange="importData(event)" />
+          </div>
+        </div>
+        <div class="card-b reg-wrap">
+          <table class="reg">
+            <thead><tr><th>DV No.</th><th>Date</th><th>Payee</th><th>Purpose</th><th>Amount (PHP)</th><th>Check No.</th><th>Status</th><th>Days Out.</th><th>Remarks</th><th class="no-print">Action</th></tr></thead>
+            <tbody id="registerBody"></tbody>
+          </table>
+          <div id="registerEmpty" class="small muted" style="padding:14px 0;display:none;">No records found.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div id="settingsView" class="hidden">
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-h"><h2>Database Connectivity (Free / Global / Manageable)</h2></div>
+          <div class="card-b">
+            <p class="small muted" style="margin-top:0;">Default mode is <strong>Local</strong> (saved on this device). To use a free global manageable cloud database, create a free Supabase project and paste your project URL and anon key below. The app will sync DV records to the cloud table.</p>
+            <div class="form-grid">
+              <div class="field"><label>Database Mode</label>
+                <select id="dbMode"><option value="local">Local (this device)</option><option value="supabase">Supabase Cloud (free)</option></select>
+              </div>
+              <div class="field"><label>Supabase Table Name</label><input id="dbTable" placeholder="dv_records" /></div>
+              <div class="field full"><label>Supabase Project URL</label><input id="dbUrl" placeholder="https://xxxx.supabase.co" /></div>
+              <div class="field full"><label>Supabase Anon/Public Key</label><input id="dbKey" placeholder="paste anon key here" /></div>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <button class="primary" onclick="saveDbSettings()">Save DB Settings</button>
+              <button onclick="testDbConnection()">Test Connection</button>
+              <button onclick="syncToCloud()">Sync Local Data to Cloud</button>
+              <button onclick="loadFromCloud()">Load Data from Cloud</button>
+            </div>
+            <div id="dbMsg" class="msg"></div>
+            <div class="note" style="margin-top:14px;">
+              <strong>Supabase quick setup (free):</strong>
+              <ol style="margin:8px 0 0 18px;">
+                <li>Create a free project at supabase.com.</li>
+                <li>In SQL Editor, run the SQL in <code>app/supabase-setup.sql</code> (included in this folder).</li>
+                <li>Copy Project URL and anon key (Project Settings â†’ API) and paste here.</li>
+                <li>Click Save DB Settings, then Test Connection.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><h2>Account & App Settings</h2></div>
+          <div class="card-b">
+            <div class="field"><label>Username</label><input id="setUsername" /></div>
+            <div class="field"><label>Registered Phone Number (for OTP reset)</label><input id="setPhone" placeholder="09XXXXXXXXX" /></div>
+            <div class="field"><label>New Password (leave blank to keep current)</label><input id="setNewPassword" type="password" /></div>
+            <div class="field"><label>SMS OTP Webhook URL (optional, for real SMS OTP)</label><input id="setSmsWebhook" placeholder="https://your-sms-webhook.example.com/send" /></div>
+            <div class="row" style="margin-top:8px;">
+              <button class="primary" onclick="saveAccountSettings()">Save Account Settings</button>
+            </div>
+            <div id="acctMsg" class="msg"></div>
+            <div class="note" style="margin-top:14px;">
+              <strong>OTP note:</strong> Real SMS OTP needs an SMS provider/webhook. If no webhook is set, the app generates a local verification code and shows it on-screen for testing/recovery.
+            </div>
+            <hr style="border:none;border-top:1px solid var(--line);margin:16px 0;" />
+            <div class="row">
+              <button onclick="backupData()">Backup Data (JSON)</button>
+              <button onclick="document.getElementById('restoreInput2').click()">Import Previous Data</button>
+              <button class="danger" onclick="clearAllData()">Clear Local Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================
+   SIMPLE APP STATE / STORAGE
+   ========================= */
+const STORAGE_KEY='dv_register_v2';
+const SETTINGS_KEY='dv_settings_v2';
+const AUTH_KEY='dv_auth_v2';
+const SESSION_KEY='dv_session_v2';
+
+function loadJSON(key, fallback){ try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; } }
+function saveJSON(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+function loadRegister(){ return loadJSON(STORAGE_KEY, []); }
+function saveRegister(list){ saveJSON(STORAGE_KEY, list); }
+function loadSettings(){ return loadJSON(SETTINGS_KEY, {}); }
+function saveSettings(s){ saveJSON(SETTINGS_KEY, s); }
+function loadAuth(){
+  const a = loadJSON(AUTH_KEY, null);
+  if (a && a.username) return a;
+  const def = { username:'admin', password:'admin123', phone:'', smsWebhook:'' };
+  saveJSON(AUTH_KEY, def); return def;
+}
+function saveAuth(a){ saveJSON(AUTH_KEY, a); }
+function setSession(sess){
+  if(typeof sess === 'string') sess = { username: sess, mode:'local' };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({at:new Date().toISOString()}, sess||{})));
+}
+function getSession(){ return loadJSON(SESSION_KEY, null); }
+function clearSession(){ localStorage.removeItem(SESSION_KEY); }
+
+function today(){ const d=new Date(); const off=d.getTimezoneOffset(); return new Date(d.getTime()-off*60000).toISOString().slice(0,10); }
+function pad(n,w){ return String(n).padStart(w,'0'); }
+function money(n){ return Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showMsg(id, text, type){ const el=document.getElementById(id); el.className='msg '+type; el.textContent=text; el.style.display='block'; }
+function hideMsg(id){ const el=document.getElementById(id); el.style.display='none'; el.textContent=''; el.className='msg'; }
+
+/* =========================
+   AUTH / LOGIN
+   ========================= */
+let supabaseClient = null;
+function getSupabaseClient(){
+  const c=getDbConfig();
+  if(!c.url || !c.key) return null;
+  if(!window.supabase) return null;
+  if(!supabaseClient || supabaseClient.__url!==c.url || supabaseClient.__key!==c.key){
+    supabaseClient = window.supabase.createClient(c.url, c.key);
+    supabaseClient.__url=c.url; supabaseClient.__key=c.key;
+  }
+  return supabaseClient;
+}
+function toggleAuthMode(){
+  const mode=document.getElementById('authMode').value;
+  document.getElementById('localLoginBox').classList.toggle('hidden', mode!=='local');
+  document.getElementById('cloudLoginBox').classList.toggle('hidden', mode!=='supabase');
+  document.getElementById('localResetBox').classList.toggle('hidden', mode!=='local');
+  document.getElementById('cloudResetBox').classList.toggle('hidden', mode!=='supabase');
+  hideMsg('loginMsg');
+}
+function showReset(){ document.getElementById('resetBox').classList.toggle('hidden'); toggleAuthMode(); }
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const auth=loadAuth();
+  if(u===auth.username && p===auth.password){
+    setSession({username:auth.username, mode:'local'});
+    document.getElementById('loginPass').value='';
+    hideMsg('loginMsg');
+    enterApp();
+  } else {
+    showMsg('loginMsg','Invalid username or password.','err');
+  }
+}
+async function doCloudLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginCloudPass').value;
+  const sb=getSupabaseClient();
+  if(!sb){ showMsg('loginMsg','Supabase not configured. Open app in Local mode first, then set Supabase URL/Key in Settings.','err'); return; }
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if(error){ showMsg('loginMsg', 'Cloud login failed: ' + error.message, 'err'); return; }
+  setSession({username: email, mode:'supabase', userId: data.user?.id });
+  hideMsg('loginMsg');
+  enterApp();
+}
+async function doCloudSignup(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginCloudPass').value;
+  const sb=getSupabaseClient();
+  if(!sb){ showMsg('loginMsg','Supabase not configured. Open app in Local mode first, then set Supabase URL/Key in Settings.','err'); return; }
+  if(!email || !password || password.length < 6){ showMsg('loginMsg','Enter valid email and password (min 6 chars).','err'); return; }
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if(error){ showMsg('loginMsg','Signup failed: ' + error.message, 'err'); return; }
+  if(data.session){
+    setSession({username: email, mode:'supabase', userId: data.user?.id });
+    hideMsg('loginMsg'); enterApp();
+  } else {
+    showMsg('loginMsg','Account created. Please check your email for confirmation (if enabled), then login.','ok');
+  }
+}
+async function sendCloudReset(){
+  const email=document.getElementById('resetEmail').value.trim();
+  const sb=getSupabaseClient();
+  if(!sb){ showMsg('resetMsg','Supabase not configured.','err'); return; }
+  if(!email){ showMsg('resetMsg','Enter your account email.','err'); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
+  if(error){ showMsg('resetMsg','Reset failed: '+error.message,'err'); return; }
+  showMsg('resetMsg','Password reset email sent. Check your inbox.','ok');
+}
+async function logout(){
+  try { const sb=getSupabaseClient(); if(sb) await sb.auth.signOut(); } catch(e){}
+  clearSession(); document.getElementById('appView').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden');
+}
+function enterApp(){
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  const sess=getSession();
+  const name = (sess && (sess.username || sess.user || 'admin')) || 'admin';
+  document.getElementById('userPill').textContent='User: ' + name;
+  loadDbSettingsToForm(); loadAccountSettingsToForm(); refreshDbStatus();
+  renderRegister(); renderStats(); renderValidation();
+}
+
+let currentOTP=null; let otpExpires=0; let otpPhone=null;
+function genOTP(){ return String(Math.floor(100000 + Math.random()*900000)); }
+async function sendOTP(){
+  const phone=document.getElementById('resetPhone').value.trim();
+  const auth=loadAuth();
+  if(!phone){ showMsg('resetMsg','Enter your registered phone number.','err'); return; }
+  if(!auth.phone){ showMsg('resetMsg','No phone number is registered yet. Login with default account first, then set phone number in Settings.','err'); return; }
+  if(phone !== auth.phone){ showMsg('resetMsg','Phone number does not match the registered account.','err'); return; }
+  currentOTP=genOTP(); otpExpires=Date.now() + (5*60*1000); otpPhone=phone;
+  const webhook=(auth.smsWebhook||'').trim();
+  if(webhook){
+    try {
+      await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone, message:`Your DV Manager OTP is ${currentOTP}. It expires in 5 minutes.`})});
+      showMsg('resetMsg','OTP sent via configured SMS webhook. Enter the code below.','ok');
+      document.getElementById('otpHint').textContent='OTP sent to registered phone.';
+    } catch(e){
+      showMsg('resetMsg','Could not reach SMS webhook. Local verification code: ' + currentOTP + ' (valid 5 min).','info');
+      document.getElementById('otpHint').textContent='Webhook failed; local code shown.';
+    }
+  } else {
+    // No SMS backend configured - show local code for testing/recovery
+    showMsg('resetMsg','No SMS webhook configured. Local verification code: ' + currentOTP + ' (valid 5 minutes).','info');
+    document.getElementById('otpHint').textContent='Local test code shown.';
+  }
+}
+function verifyAndReset(){
+  const code=document.getElementById('resetOtp').value.trim();
+  const newPass=document.getElementById('resetNewPass').value;
+  const auth=loadAuth();
+  if(!currentOTP || !otpPhone){ showMsg('resetMsg','Please request an OTP first.','err'); return; }
+  if(Date.now() > otpExpires){ showMsg('resetMsg','OTP expired. Please request a new one.','err'); return; }
+  if(code !== currentOTP){ showMsg('resetMsg','Invalid OTP code.','err'); return; }
+  if(!newPass || newPass.length < 6){ showMsg('resetMsg','New password must be at least 6 characters.','err'); return; }
+  auth.password=newPass; saveAuth(auth);
+  currentOTP=null; otpPhone=null; otpExpires=0;
+  document.getElementById('resetOtp').value=''; document.getElementById('resetNewPass').value='';
+  showMsg('resetMsg','Password updated successfully. You can now login.','ok');
+}
+
+/* =========================
+   NAV / TABS
+   ========================= */
+function showTab(tab){
+  ['voucher','register','settings'].forEach(t=>{
+    document.getElementById(t+'View').classList.toggle('hidden', t!==tab);
+    document.getElementById('nav'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active', t===tab);
+  });
+  if(tab==='register') renderRegister();
+  if(tab==='settings'){ loadDbSettingsToForm(); loadAccountSettingsToForm(); }
+}
+
+/* =========================
+   DV CORE (from v1, improved)
+   ========================= */
+function nextDVNumber(){
+  const s=loadSettings(); const year=new Date().getFullYear();
+  const seq=(s.year===year ? (s.seq||0) : 0) + 1; return `DV-${year}-${pad(seq,4)}`;
+}
+function commitDVNumber(dvNo){
+  const m=/DV-(\d{4})-(\d+)/.exec(dvNo||''); const s=loadSettings();
+  const year=m?Number(m[1]):new Date().getFullYear();
+  const seq=m?Number(m[2]):((s.year===year?(s.seq||0):0)+1);
+  if(s.year!==year || seq>(s.seq||0)){ s.year=year; s.seq=seq; saveSettings(s); }
+}
+function statusClass(s){ return 'status-' + String(s||'').trim().replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+function addRow(desc='',acct='',amt=''){
+  const body=document.getElementById('particularsBody');
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="num"></td>
+    <td><input class="p-desc" placeholder="Item description" value="${escapeHtml(desc)}"></td>
+    <td class="acct"><input class="p-acct" placeholder="Acct code" value="${escapeHtml(acct)}"></td>
+    <td class="amt"><input class="p-amt" type="number" min="0" step="0.01" placeholder="0.00" value="${escapeHtml(amt)}"></td>
+    <td class="act act-col no-print"><button class="row-del" onclick="removeRow(this)">&times;</button></td>`;
+  body.appendChild(tr);
+  tr.querySelectorAll('input').forEach(i=>i.addEventListener('input', recalc));
+  renumberRows();
+}
+function removeRow(btn){
+  const body=document.getElementById('particularsBody');
+  if(body.children.length<=1){ body.querySelectorAll('input').forEach(i=>i.value=''); recalc(); return; }
+  btn.closest('tr').remove(); renumberRows(); recalc();
+}
+function renumberRows(){ document.querySelectorAll('#particularsBody tr').forEach((tr,i)=>tr.querySelector('.num').textContent=i+1); }
+function getItems(){
+  return Array.from(document.querySelectorAll('#particularsBody tr')).map(tr=>{
+    const raw=parseFloat(tr.querySelector('.p-amt').value||'0');
+    const amount=Number.isFinite(raw)?Math.max(0,raw):0;
+    return {description:tr.querySelector('.p-desc').value.trim(), accountCode:tr.querySelector('.p-acct').value.trim(), amount};
+  }).filter(it=>it.description || it.accountCode || it.amount>0);
+}
+function recalc(){
+  const total=getItems().reduce((s,it)=>s+it.amount,0);
+  const safe=Number.isFinite(total)&&total>0?total:0;
+  document.getElementById('subtotalDisplay').textContent=money(safe);
+  document.getElementById('totalDisplay').textContent='PHP '+money(safe);
+  document.getElementById('amountWords').textContent=amountToWords(safe);
+  updateFooterDisplay();
+  renderValidation();
+  return safe;
+}
+function updateFooterDisplay(msg){
+  const company=document.getElementById('companyName').value.trim();
+  const dvNo=document.getElementById('dvNo').value.trim();
+  const totalText=document.getElementById('totalDisplay').textContent||'PHP 0.00';
+  document.getElementById('footerLeft').textContent=company||'Disbursement Voucher Record';
+  document.getElementById('footerRight').textContent=(msg?msg+' | ':'')+'DV: '+(dvNo||'-')+' | Total: '+totalText;
+}
+
+/* Amount in words */
+function amountToWords(amount){
+  const n=Math.round((Number(amount)+Number.EPSILON)*100);
+  const pesos=Math.floor(n/100); const cents=n%100;
+  if(n===0) return 'Zero Pesos Only';
+  let words=numberToEnglish(pesos)+(pesos===1?' Peso':' Pesos');
+  if(cents>0) words+=' and '+numberToEnglish(cents)+(cents===1?' Centavo':' Centavos');
+  return words+' Only';
+}
+function numberToEnglish(num){
+  const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function u1000(n){ let s=''; if(n>=100){s+=ones[Math.floor(n/100)]+' Hundred'; n%=100; if(n) s+=' ';} if(n>=20){s+=tens[Math.floor(n/10)]; if(n%10) s+='-'+ones[n%10];} else if(n>0){s+=ones[n];} return s; }
+  if(num===0) return 'Zero';
+  let out=''; const units=[{v:1000000000000,name:'Trillion'},{v:1000000000,name:'Billion'},{v:1000000,name:'Million'},{v:1000,name:'Thousand'}];
+  for(const u of units){ if(num>=u.v){ out+=u1000(Math.floor(num/u.v))+' '+u.name; num%=u.v; if(num) out+=' '; } }
+  if(num>0) out+=u1000(num); return out.trim();
+}
+
+function getFormData(opts={}){
+  const total = opts.skipRecalc ? (parseFloat((document.getElementById('totalDisplay').textContent||'').replace(/[^0-9.]/g,''))||0) : recalc();
+  return {
+    dvNo:document.getElementById('dvNo').value.trim(),
+    dvDate:document.getElementById('dvDate').value,
+    payee:document.getElementById('payee').value.trim(),
+    mode:document.getElementById('mode').value,
+    checkNo:document.getElementById('checkNo').value.trim(),
+    checkDate:document.getElementById('checkDate').value,
+    purpose:document.getElementById('purpose').value.trim(),
+    items:getItems(),
+    total,
+    amountWords:document.getElementById('amountWords').textContent,
+    status:document.getElementById('status').value,
+    remarks:document.getElementById('remarks').value.trim(),
+    preparedBy:document.getElementById('preparedBy').value.trim(),
+    preparedDate:document.getElementById('preparedDate').value,
+    checkedBy:document.getElementById('checkedBy').value.trim(),
+    checkedDate:document.getElementById('checkedDate').value,
+    approvedBy:document.getElementById('approvedBy').value.trim(),
+    approvedDate:document.getElementById('approvedDate').value,
+    receivedBy:document.getElementById('receivedBy').value.trim(),
+    receivedDate:document.getElementById('receivedDate').value,
+    clearedDate:document.getElementById('clearedDate').value,
+    companyName:document.getElementById('companyName').value.trim(),
+    companyAddress:document.getElementById('companyAddress').value.trim(),
+    companyContact:document.getElementById('companyContact').value.trim(),
+    savedAt:new Date().toISOString()
+  };
+}
+function setFormData(d){
+  document.getElementById('dvNo').value=d.dvNo||nextDVNumber();
+  document.getElementById('dvDate').value=d.dvDate||today();
+  document.getElementById('payee').value=d.payee||'';
+  document.getElementById('mode').value=d.mode||'Check';
+  document.getElementById('checkNo').value=d.checkNo||'';
+  document.getElementById('checkDate').value=d.checkDate||'';
+  document.getElementById('purpose').value=d.purpose||'';
+  document.getElementById('status').value=d.status||'Prepared';
+  document.getElementById('remarks').value=d.remarks||'';
+  document.getElementById('preparedBy').value=d.preparedBy||'';
+  document.getElementById('preparedDate').value=d.preparedDate||'';
+  document.getElementById('checkedBy').value=d.checkedBy||'';
+  document.getElementById('checkedDate').value=d.checkedDate||'';
+  document.getElementById('approvedBy').value=d.approvedBy||'';
+  document.getElementById('approvedDate').value=d.approvedDate||'';
+  document.getElementById('receivedBy').value=d.receivedBy||'';
+  document.getElementById('receivedDate').value=d.receivedDate||'';
+  document.getElementById('clearedDate').value=d.clearedDate||'';
+  if(d.companyName!==undefined) document.getElementById('companyName').value=d.companyName;
+  if(d.companyAddress!==undefined) document.getElementById('companyAddress').value=d.companyAddress;
+  if(d.companyContact!==undefined) document.getElementById('companyContact').value=d.companyContact;
+  const body=document.getElementById('particularsBody'); body.innerHTML='';
+  const items=(d.items && d.items.length)?d.items:[{description:'',accountCode:'',amount:''}];
+  items.forEach(it=>addRow(it.description||'',it.accountCode||'', (it.amount===0?0:(it.amount||''))));
+  recalc(); syncStatusBadge();
+}
+
+function syncStatusBadge(){
+  const s=document.getElementById('status').value;
+  const b=document.getElementById('statusBadge'); b.textContent=s; b.className='status-badge '+statusClass(s);
+}
+function markStatus(status){
+  document.getElementById('status').value=status;
+  if(status==='Prepared' && !document.getElementById('preparedDate').value) document.getElementById('preparedDate').value=today();
+  if(status==='Approved' && !document.getElementById('approvedDate').value) document.getElementById('approvedDate').value=today();
+  if(status==='Check Issued' && !document.getElementById('checkDate').value) document.getElementById('checkDate').value=today();
+  if(status==='Released/Deposited' && !document.getElementById('receivedDate').value) document.getElementById('receivedDate').value=today();
+  if(status==='Cleared/Paid' && !document.getElementById('clearedDate').value) document.getElementById('clearedDate').value=today();
+  syncStatusBadge();
+  const r=document.getElementById('remarks');
+  if(!r.value.trim()){ const map={'For Approval':'Submitted for approval.','Approved':'Approved for payment.','Check Issued':'Check issued.','Released/Deposited':'Released/deposited.','Cleared/Paid':'Cleared/paid.'}; if(map[status]) r.value=map[status]; }
+  renderValidation();
+}
+function autoMarkFromFields(){
+  const order=['Prepared','For Approval','Approved','Check Issued','Released/Deposited','Cleared/Paid'];
+  const current=document.getElementById('status').value;
+  if(['Returned','On Hold'].includes(current)){ renderValidation(); return; }
+  let target=current;
+  const hasApproval=document.getElementById('approvedBy').value.trim() || document.getElementById('approvedDate').value;
+  const hasCheck=document.getElementById('checkNo').value.trim();
+  const hasRelease=document.getElementById('receivedDate').value;
+  const hasCleared=document.getElementById('clearedDate').value;
+  if(hasApproval && order.indexOf(target) < order.indexOf('Approved')) target='Approved';
+  if(hasCheck && order.indexOf(target) < order.indexOf('Check Issued')) target='Check Issued';
+  if(hasRelease && hasCheck && order.indexOf(target) < order.indexOf('Released/Deposited')) target='Released/Deposited';
+  if(hasCleared && order.indexOf(target) < order.indexOf('Cleared/Paid')) target='Cleared/Paid';
+  if(target!==current){
+    document.getElementById('status').value=target;
+    if(target==='Approved' && !document.getElementById('approvedDate').value) document.getElementById('approvedDate').value=today();
+    if(target==='Check Issued' && !document.getElementById('checkDate').value && hasCheck) document.getElementById('checkDate').value=today();
+    if(target==='Cleared/Paid' && !document.getElementById('clearedDate').value) document.getElementById('clearedDate').value=today();
+    syncStatusBadge();
+  }
+  renderValidation();
+}
+
+function getValidationState(d){
+  const errors=[]; const warnings=[];
+  if(!d.dvNo) errors.push('DV No. is required.');
+  if(!d.dvDate) errors.push('Date is required.');
+  if(!d.payee) errors.push('Payee is required.');
+  if(!d.purpose && (!d.items||d.items.length===0)) errors.push('Add a purpose or at least one line item.');
+  if(!(d.total>0)) errors.push('Total amount must be greater than 0.');
+  if(d.mode==='Check' && !d.checkNo && ['Check Issued','Released/Deposited','Cleared/Paid'].includes(d.status)) warnings.push('Check number is missing.');
+  if(!d.approvedBy && ['Approved','Check Issued','Released/Deposited','Cleared/Paid'].includes(d.status)) warnings.push('Approved By is blank.');
+  if(!d.checkDate && d.checkNo) warnings.push('Check date is missing.');
+  const list=loadRegister();
+  const dupDV=list.find(x=>x.dvNo===d.dvNo);
+  if(dupDV) warnings.push('DV number already exists (saving will update that record).');
+  if(d.checkNo){ const dupCheck=list.find(x=>x.checkNo && x.checkNo.toLowerCase()===d.checkNo.toLowerCase() && x.dvNo!==d.dvNo); if(dupCheck) warnings.push('Check number already used by '+dupCheck.dvNo+'.'); }
+  return {errors,warnings};
+}
+function renderValidation(){
+  const d=getFormData({skipRecalc:true});
+  const {errors,warnings}=getValidationState(d);
+  const box=document.getElementById('validationBox');
+  const msgs=[];
+  errors.forEach(m=>msgs.push('<div style="color:#b91c1c;margin-bottom:4px;">&#9888; '+escapeHtml(m)+'</div>'));
+  warnings.forEach(m=>msgs.push('<div style="color:#92400e;margin-bottom:4px;">&#9679; '+escapeHtml(m)+'</div>'));
+  box.style.display='block';
+  if(!msgs.length){ box.style.borderColor='#bbf7d0'; box.style.background='#f0fdf4'; box.innerHTML='<div style="color:#166534;">&#10003; DV looks complete. Ready to save/print.</div>'; }
+  else { box.style.borderColor=errors.length?'#fecaca':'#fde68a'; box.style.background=errors.length?'#fef2f2':'#fffbeb'; box.innerHTML=msgs.join(''); }
+}
+
+async function saveDV(){
+  const d=getFormData();
+  const {errors,warnings}=getValidationState(d);
+  if(errors.length){ alert('Please fix before saving:\n- '+errors.join('\n- ')); return; }
+  if(warnings.length){ if(!confirm('Warning:\n- '+warnings.join('\n- ')+'\n\nSave anyway?')) return; }
+  const list=loadRegister();
+  const idx=list.findIndex(x=>x.dvNo===d.dvNo);
+  if(idx>=0){ if(!confirm('DV '+d.dvNo+' already exists. Update this record?')) return; d.createdAt=list[idx].createdAt||list[idx].savedAt; list[idx]=d; }
+  else { d.createdAt=d.savedAt; list.unshift(d); }
+  saveRegister(list);
+  commitDVNumber(d.dvNo);
+  saveDefaultsFromForm();
+  renderRegister(); renderStats(); renderValidation();
+  updateFooterDisplay((idx>=0?'Updated':'Saved')+' '+new Date().toLocaleString());
+
+  // cloud sync (best effort)
+  await upsertCloudRecord(d).catch(()=>{});
+  alert('DV '+d.dvNo+' '+(idx>=0?'updated':'saved')+' as "'+d.status+'".');
+}
+
+function saveDefaultsFromForm(){
+  const s=loadSettings();
+  s.companyName=document.getElementById('companyName').value.trim();
+  s.companyAddress=document.getElementById('companyAddress').value.trim();
+  s.companyContact=document.getElementById('companyContact').value.trim();
+  s.preparedBy=document.getElementById('preparedBy').value.trim();
+  s.checkedBy=document.getElementById('checkedBy').value.trim();
+  s.approvedBy=document.getElementById('approvedBy').value.trim();
+  saveSettings(s);
+}
+function applyDefaults(){
+  const s=loadSettings();
+  if(s.companyName) document.getElementById('companyName').value=s.companyName;
+  if(s.companyAddress) document.getElementById('companyAddress').value=s.companyAddress;
+  if(s.companyContact) document.getElementById('companyContact').value=s.companyContact;
+  if(s.preparedBy) document.getElementById('preparedBy').value=s.preparedBy;
+  if(s.checkedBy) document.getElementById('checkedBy').value=s.checkedBy;
+  if(s.approvedBy) document.getElementById('approvedBy').value=s.approvedBy;
+}
+
+function newDV(){
+  const keep={ companyName:document.getElementById('companyName').value, companyAddress:document.getElementById('companyAddress').value, companyContact:document.getElementById('companyContact').value,
+    preparedBy:document.getElementById('preparedBy').value, checkedBy:document.getElementById('checkedBy').value, approvedBy:document.getElementById('approvedBy').value };
+  setFormData({ dvNo:nextDVNumber(), dvDate:today(), mode:'Check', status:'Prepared', preparedDate:today(), items:[{description:'',accountCode:'',amount:''}], ...keep });
+  updateFooterDisplay(); renderValidation(); window.scrollTo({top:0,behavior:'smooth'});
+}
+function loadDV(dvNo){ const d=loadRegister().find(x=>x.dvNo===dvNo); if(!d) return; setFormData(d); renderValidation(); showTab('voucher'); window.scrollTo({top:0,behavior:'smooth'}); }
+async function deleteDV(dvNo){
+  if(!confirm('Delete '+dvNo+'? This cannot be undone.')) return;
+  saveRegister(loadRegister().filter(x=>x.dvNo!==dvNo));
+  renderRegister(); renderStats(); renderValidation();
+  await deleteCloudRecord(dvNo).catch(()=>{});
+}
+function clearAllData(){
+  if(!confirm('Clear ALL local DV records on this device/browser? This cannot be undone.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  const s=loadSettings(); saveSettings({companyName:s.companyName||'',companyAddress:s.companyAddress||'',companyContact:s.companyContact||'',preparedBy:s.preparedBy||'',checkedBy:s.checkedBy||'',approvedBy:s.approvedBy||'', dbMode:s.dbMode, dbUrl:s.dbUrl, dbKey:s.dbKey, dbTable:s.dbTable, year:undefined, seq:undefined});
+  renderRegister(); renderStats(); newDV();
+}
+
+function daysOutstanding(d){
+  if(!d || d.clearedDate) return 0;
+  const base=d.checkDate || d.dvDate; if(!base) return '';
+  const start=new Date(base+'T00:00:00'); const now=new Date(today()+'T00:00:00');
+  const diff=Math.round((now-start)/86400000); return diff>=0?diff:'';
+}
+function renderRegister(){
+  const q=(document.getElementById('search').value||'').toLowerCase().trim();
+  const fs=document.getElementById('filterStatus').value;
+  const list=loadRegister().filter(d=>{
+    const hay=[d.dvNo,d.payee,d.purpose,d.checkNo,d.remarks].join(' ').toLowerCase();
+    return (!q || hay.includes(q)) && (!fs || d.status===fs);
+  });
+  const tbody=document.getElementById('registerBody');
+  tbody.innerHTML=list.map(d=>{
+    const out=daysOutstanding(d); const outText=(out===''?'':out+' day'+(out===1?'':'s'));
+    const outStyle=(typeof out==='number' && out>30 && !d.clearedDate)?'color:#b91c1c;font-weight:700;':'color:#6b7280;';
+    return `<tr>
+      <td><button class="link-btn" onclick="loadDV('${escapeHtml(d.dvNo)}')">${escapeHtml(d.dvNo)}</button></td>
+      <td>${escapeHtml(d.dvDate||'')}</td>
+      <td>${escapeHtml(d.payee||'')}</td>
+      <td title="${escapeHtml(d.purpose||'')}">${escapeHtml((d.purpose||'').slice(0,40))}${(d.purpose||'').length>40?'â€¦':''}</td>
+      <td style="text-align:right;">${money(d.total)}</td>
+      <td>${escapeHtml(d.checkNo||'')}</td>
+      <td><span class="status-badge ${statusClass(d.status||'')}" style="font-size:11px;">${escapeHtml(d.status||'')}</span></td>
+      <td style="${outStyle}">${escapeHtml(outText)}</td>
+      <td title="${escapeHtml(d.remarks||'')}">${escapeHtml((d.remarks||'').slice(0,28))}${(d.remarks||'').length>28?'â€¦':''}</td>
+      <td class="no-print"><button class="link-btn" onclick="loadDV('${escapeHtml(d.dvNo)}')">Open</button> <span class="muted">|</span> <button class="link-btn" style="color:#b91c1c" onclick="deleteDV('${escapeHtml(d.dvNo)}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('registerEmpty').style.display=list.length?'none':'block';
+}
+function renderStats(){
+  const list=loadRegister();
+  const total=list.reduce((s,d)=>s+(Number(d.total)||0),0);
+  const cleared=list.filter(d=>d.status==='Cleared/Paid' || !!d.clearedDate).length;
+  const outstanding=list.filter(d=>['Check Issued','Released/Deposited'].includes(d.status) && !d.clearedDate).length;
+  ['statCount','statCount2'].forEach(id=>{const el=document.getElementById(id); if(el) el.textContent=list.length;});
+  ['statTotal','statTotal2'].forEach(id=>{const el=document.getElementById(id); if(el) el.textContent=money(total);});
+  ['statOutstanding','statOutstanding2'].forEach(id=>{const el=document.getElementById(id); if(el) el.textContent=outstanding;});
+  ['statCleared','statCleared2'].forEach(id=>{const el=document.getElementById(id); if(el) el.textContent=cleared;});
+}
+
+/* =========================
+   EXPORT / IMPORT / BACKUP
+   ========================= */
+function exportCSV(){
+  const list=loadRegister(); if(!list.length){ alert('No saved records to export.'); return; }
+  const headers=['DV No','Date','Payee','Purpose','Mode of Payment','Check No','Check Date','Total Amount','Status','Remarks','Prepared By','Checked By','Approved By','Received By','Cleared Date','Days Outstanding','Saved At'];
+  const rows=list.map(d=>[d.dvNo,d.dvDate,d.payee,d.purpose,d.mode,d.checkNo,d.checkDate,d.total,d.status,d.remarks,d.preparedBy,d.checkedBy,d.approvedBy,d.receivedBy,d.clearedDate,daysOutstanding(d),d.savedAt]);
+  const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  downloadBlob(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}),'DV_Register_'+today()+'.csv');
+}
+function backupData(){
+  const payload={app:'DV-Manager',version:2,exportedAt:new Date().toISOString(),settings:loadSettings(),register:loadRegister()};
+  downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'DV_Backup_'+today()+'.json');
+}
+function downloadBlob(blob, filename){ const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+function importData(event){
+  const file=event.target.files && event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const text=String(e.target.result||'');
+      if(file.name.toLowerCase().endsWith('.csv')){
+        const rows=parseCSV(text); if(rows.length<2){ alert('CSV file is empty.'); return; }
+        const headers=rows[0].map(h=>h.trim().toLowerCase());
+        const idx=(name)=>headers.indexOf(name.toLowerCase());
+        const list=loadRegister();
+        let added=0;
+        for(let i=1;i<rows.length;i++){
+          const r=rows[i]; if(!r.length || r.every(c=>!String(c||'').trim())) continue;
+          const dvNo=r[idx('dv no')]||r[idx('dvno')]||r[idx('dv number')]||('DV-IMPORT-'+Date.now()+'-'+i);
+          const rec={
+            dvNo:String(dvNo).trim(), dvDate:r[idx('date')]||today(), payee:r[idx('payee')]||'', purpose:r[idx('purpose')]||'',
+            mode:r[idx('mode of payment')]||'Check', checkNo:r[idx('check no')]||'', checkDate:r[idx('check date')]||'',
+            total:parseFloat(String(r[idx('total amount')]||r[idx('amount')]||'0').replace(/[^0-9.\-]/g,''))||0,
+            status:r[idx('status')]||'Prepared', remarks:r[idx('remarks')]||'', preparedBy:r[idx('prepared by')]||'', checkedBy:r[idx('checked by')]||'',
+            approvedBy:r[idx('approved by')]||'', receivedBy:r[idx('received by')]||'', clearedDate:r[idx('cleared date')]||'',
+            items:[{description:r[idx('purpose')]||'Imported record',accountCode:'',amount:parseFloat(String(r[idx('total amount')]||r[idx('amount')]||'0').replace(/[^0-9.\-]/g,''))||0}],
+            savedAt:new Date().toISOString(), importedAt:new Date().toISOString()
+          };
+          const ex=list.findIndex(x=>x.dvNo===rec.dvNo); if(ex>=0) list[ex]=Object.assign({},list[ex],rec); else list.push(rec);
+          added++;
+        }
+        saveRegister(list); renderRegister(); renderStats(); alert('Imported '+added+' record(s) from CSV.');
+      } else {
+        const payload=JSON.parse(text);
+        const list=Array.isArray(payload.register)?payload.register:(Array.isArray(payload)?payload:null);
+        if(!list){ alert('Invalid backup file.'); return; }
+        if(!confirm('Restore/merge backup? Existing records with same DV No. will be updated.')) return;
+        const current=loadRegister();
+        for(const rec of list){ const i=current.findIndex(x=>x.dvNo===rec.dvNo); if(i>=0) current[i]=rec; else current.push(rec); }
+        // sort newest first by savedAt
+        current.sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')));
+        saveRegister(current);
+        if(payload.settings && typeof payload.settings==='object'){ const s=loadSettings(); saveSettings(Object.assign({},s,payload.settings)); applyDefaults(); }
+        renderRegister(); renderStats(); alert('Backup imported/restored ('+list.length+' record(s)).');
+      }
+    } catch(err){ console.error(err); alert('Could not import file.'); }
+    finally { event.target.value=''; }
+  };
+  reader.readAsText(file);
+}
+function parseCSV(text){
+  // Simple CSV parser (handles quotes)
+  const rows=[]; let row=[]; let cur=''; let inQ=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i], next=text[i+1];
+    if(inQ){ if(ch==='"' && next==='"'){ cur+='"'; i++; } else if(ch==='"'){ inQ=false; } else { cur+=ch; } }
+    else { if(ch==='"') inQ=true; else if(ch===','){ row.push(cur); cur=''; } else if(ch==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; } else if(ch==='\r'){ } else { cur+=ch; } }
+  }
+  if(cur.length || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(c=>String(c||'').trim()!==''));
+}
+
+/* =========================
+   DATABASE (SUPABASE OPTIONAL)
+   ========================= */
+function getDbConfig(){
+  const s=loadSettings();
+  return { mode:s.dbMode||'local', url:(s.dbUrl||'').trim(), key:(s.dbKey||'').trim(), table:(s.dbTable||'dv_records').trim() || 'dv_records' };
+}
+function refreshDbStatus(){
+  const c=getDbConfig();
+  const el=document.getElementById('dbStatusPill');
+  if(c.mode==='supabase' && c.url && c.key){ el.textContent='Database: Supabase (cloud)'; el.className='pill ok'; }
+  else { el.textContent='Database: Local (this device)'; el.className='pill warn'; }
+}
+function loadDbSettingsToForm(){
+  const c=getDbConfig();
+  document.getElementById('dbMode').value=c.mode;
+  document.getElementById('dbUrl').value=c.url;
+  document.getElementById('dbKey').value=c.key;
+  document.getElementById('dbTable').value=c.table;
+}
+function saveDbSettings(){
+  const s=loadSettings();
+  s.dbMode=document.getElementById('dbMode').value;
+  s.dbUrl=document.getElementById('dbUrl').value.trim();
+  s.dbKey=document.getElementById('dbKey').value.trim();
+  s.dbTable=document.getElementById('dbTable').value.trim() || 'dv_records';
+  saveSettings(s); refreshDbStatus(); showMsg('dbMsg','Database settings saved.','ok');
+}
+async function getAccessToken(){
+  const sb=getSupabaseClient();
+  if(sb){
+    try {
+      const { data } = await sb.auth.getSession();
+      if(data && data.session && data.session.access_token) return data.session.access_token;
+    } catch(e){}
+  }
+  return null;
+}
+async function supabaseHeaders(){
+  const c=getDbConfig();
+  const token = await getAccessToken();
+  const bearer = token || c.key; // use user token when logged in (secure RLS), fallback to anon key
+  return { 'apikey':c.key, 'Authorization':'Bearer '+bearer, 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=representation' };
+}
+async function getCurrentUserId(){
+  const sb=getSupabaseClient();
+  if(sb){
+    try { const { data } = await sb.auth.getUser(); return data?.user?.id || null; } catch(e){}
+  }
+  const sess=getSession(); return sess?.userId || null;
+}
+async function testDbConnection(){
+  const c=getDbConfig(); saveDbSettings();
+  if(c.mode!=='supabase'){ showMsg('dbMsg','Local mode is active. Data is saved on this device.','info'); return; }
+  if(!c.url || !c.key){ showMsg('dbMsg','Please enter Supabase URL and anon key.','err'); return; }
+  try{
+    const headers = await supabaseHeaders();
+    const res=await fetch(c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?select=dv_no&limit=1',{headers});
+    if(!res.ok){ const t=await res.text(); throw new Error(t||('HTTP '+res.status)); }
+    showMsg('dbMsg','Connection successful. Supabase table is reachable.','ok');
+  }catch(e){ showMsg('dbMsg','Connection failed: '+(e.message||e),'err'); }
+}
+async function toCloudRow(d){
+  const userId = await getCurrentUserId();
+  return {
+    user_id: userId || undefined,
+    dv_no:d.dvNo, dv_date:d.dvDate||null, payee:d.payee||'', purpose:d.purpose||'', mode:d.mode||'', check_no:d.checkNo||'',
+    check_date:d.checkDate||null, total_amount:Number(d.total||0), status:d.status||'', remarks:d.remarks||'',
+    prepared_by:d.preparedBy||'', checked_by:d.checkedBy||'', approved_by:d.approvedBy||'', received_by:d.receivedBy||'',
+    cleared_date:d.clearedDate||null, payload:d, updated_at:new Date().toISOString()
+  };
+}
+function fromCloudRow(r){
+  const p=r.payload||{};
+  return Object.assign({}, p, {
+    dvNo:r.dv_no||p.dvNo, dvDate:r.dv_date||p.dvDate, payee:r.payee||p.payee, purpose:r.purpose||p.purpose, mode:r.mode||p.mode,
+    checkNo:r.check_no||p.checkNo, checkDate:r.check_date||p.checkDate, total:Number(r.total_amount ?? p.total ?? 0), status:r.status||p.status,
+    remarks:r.remarks||p.remarks, preparedBy:r.prepared_by||p.preparedBy, checkedBy:r.checked_by||p.checkedBy, approvedBy:r.approved_by||p.approvedBy,
+    receivedBy:r.received_by||p.receivedBy, clearedDate:r.cleared_date||p.clearedDate, savedAt:p.savedAt || r.updated_at || new Date().toISOString()
+  });
+}
+async function upsertCloudRecord(d){
+  const c=getDbConfig(); if(c.mode!=='supabase' || !c.url || !c.key) return;
+  const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=user_id,dv_no';
+  const row = await toCloudRow(d);
+  const headers = await supabaseHeaders();
+  let res=await fetch(url,{method:'POST',headers,body:JSON.stringify([row])});
+  if(!res.ok){
+    // fallback for old schema without user_id unique
+    const url2=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=dv_no';
+    res=await fetch(url2,{method:'POST',headers,body:JSON.stringify([row])});
+  }
+  if(!res.ok) throw new Error(await res.text());
+}
+async function deleteCloudRecord(dvNo){
+  const c=getDbConfig(); if(c.mode!=='supabase' || !c.url || !c.key) return;
+  const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?dv_no=eq.'+encodeURIComponent(dvNo);
+  const headers = await supabaseHeaders();
+  const res=await fetch(url,{method:'DELETE',headers});
+  if(!res.ok) throw new Error(await res.text());
+}
+async function syncToCloud(){
+  const c=getDbConfig(); saveDbSettings();
+  if(c.mode!=='supabase' || !c.url || !c.key){ showMsg('dbMsg','Set Database Mode to Supabase and enter URL + key first.','err'); return; }
+  const list=loadRegister();
+  if(!list.length){ showMsg('dbMsg','No local records to sync.','info'); return; }
+  try{
+    for(let i=0;i<list.length;i+=100){
+      const chunk=await Promise.all(list.slice(i,i+100).map(toCloudRow));
+      const headers = await supabaseHeaders();
+      let url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=user_id,dv_no';
+      let res=await fetch(url,{method:'POST',headers,body:JSON.stringify(chunk)});
+      if(!res.ok){
+        url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=dv_no';
+        res=await fetch(url,{method:'POST',headers,body:JSON.stringify(chunk)});
+      }
+      if(!res.ok) throw new Error(await res.text());
+    }
+    showMsg('dbMsg','Synced '+list.length+' local record(s) to Supabase.','ok');
+  }catch(e){ showMsg('dbMsg','Sync failed: '+(e.message||e),'err'); }
+}
+async function loadFromCloud(){
+  const c=getDbConfig(); saveDbSettings();
+  if(c.mode!=='supabase' || !c.url || !c.key){ showMsg('dbMsg','Set Database Mode to Supabase and enter URL + key first.','err'); return; }
+  try{
+    const headers = await supabaseHeaders();
+    const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?select=*';
+    const res=await fetch(url,{headers});
+    if(!res.ok) throw new Error(await res.text());
+    const rows=await res.json();
+    const cloud=rows.map(fromCloudRow);
+    const current=loadRegister();
+    for(const rec of cloud){ const i=current.findIndex(x=>x.dvNo===rec.dvNo); if(i>=0) current[i]=Object.assign({},current[i],rec); else current.push(rec); }
+    current.sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')));
+    saveRegister(current); renderRegister(); renderStats();
+    showMsg('dbMsg','Loaded '+cloud.length+' record(s) from cloud and merged into local register.','ok');
+  }catch(e){ showMsg('dbMsg','Load failed: '+(e.message||e),'err'); }
+}
+
+/* =========================
+   ACCOUNT SETTINGS
+   ========================= */
+function loadAccountSettingsToForm(){ const a=loadAuth(); document.getElementById('setUsername').value=a.username||'admin'; document.getElementById('setPhone').value=a.phone||''; document.getElementById('setSmsWebhook').value=a.smsWebhook||''; document.getElementById('setNewPassword').value=''; }
+function saveAccountSettings(){
+  const a=loadAuth();
+  const u=document.getElementById('setUsername').value.trim();
+  const phone=document.getElementById('setPhone').value.trim();
+  const pass=document.getElementById('setNewPassword').value;
+  const webhook=document.getElementById('setSmsWebhook').value.trim();
+  if(!u){ showMsg('acctMsg','Username is required.','err'); return; }
+  if(pass && pass.length<6){ showMsg('acctMsg','New password must be at least 6 characters.','err'); return; }
+  a.username=u; a.phone=phone; a.smsWebhook=webhook; if(pass) a.password=pass;
+  saveAuth(a); setSession(a.username); document.getElementById('userPill').textContent='User: '+a.username;
+  document.getElementById('setNewPassword').value='';
+  showMsg('acctMsg','Account settings saved.','ok');
+}
+
+/* =========================
+   INIT
+   ========================= */
+(function init(){
+  loadAuth(); // ensure default exists
+  // Prepare form defaults
+  setFormData({dvNo:nextDVNumber(), dvDate:today(), mode:'Check', status:'Prepared', preparedDate:today(), items:[{description:'',accountCode:'',amount:''}]});
+  applyDefaults();
+  if(document.getElementById('preparedBy').value && !document.getElementById('preparedDate').value) document.getElementById('preparedDate').value=today();
+
+  // wire listeners
+  ['dvNo','payee','companyName','checkNo'].forEach(id=>document.getElementById(id).addEventListener('input', ()=>updateFooterDisplay()));
+  ['approvedBy','approvedDate','checkNo','checkDate','receivedDate','clearedDate','mode'].forEach(id=>{ document.getElementById(id).addEventListener('input', autoMarkFromFields); document.getElementById(id).addEventListener('change', autoMarkFromFields); });
+  ['dvNo','dvDate','payee','purpose','remarks','status','preparedBy','checkedBy','companyName','companyAddress','companyContact','preparedDate','checkedDate'].forEach(id=>{ document.getElementById(id).addEventListener('input', renderValidation); document.getElementById(id).addEventListener('change', renderValidation); });
+  ['companyName','companyAddress','companyContact','preparedBy','checkedBy','approvedBy'].forEach(id=>{ document.getElementById(id).addEventListener('change', saveDefaultsFromForm); });
+
+  // Enter to login
+  document.getElementById('loginPass').addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(); });
+
+  renderRegister(); renderStats(); renderValidation(); refreshDbStatus();
+
+  // restore session
+  const sess=getSession();
+  if(sess && sess.username){ enterApp(); }
+})();
+</script>
+</body>
+</html>
+

@@ -1,9 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DV Manager - Disbursement Voucher System</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root{
       --blue:#0038a8; /* PH blue */
@@ -146,7 +147,7 @@
       <div>
         <div class="ph-bar"></div>
         <div class="login-hero">
-          <div class="brand-badge"><span class="sun"></span> DV Manager • Philippines</div>
+          <div class="brand-badge"><span class="sun"></span> DV Manager â€¢ Philippines</div>
           <h1>Disbursement Voucher Manager</h1>
           <p>A simple, professional system for making, marking, tracking, and reporting disbursement vouchers.</p>
           <ul class="hero-points">
@@ -161,27 +162,57 @@
       </div>
       <div class="login-form">
         <h2>Sign in</h2>
-        <p>Use your account to access the DV workspace.</p>
-        <div class="field"><label>Username</label><input id="loginUser" placeholder="Enter username" autocomplete="username" /></div>
-        <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password" /></div>
-        <div class="row" style="margin-top:8px;">
-          <button class="primary" onclick="doLogin()">Login</button>
-          <button class="link" onclick="showReset()">Forgot / Change password?</button>
+        <p>Secure access to the DV workspace (local or global cloud login).</p>
+
+        <div class="field">
+          <label>Login Mode</label>
+          <select id="authMode" onchange="toggleAuthMode()">
+            <option value="local">Local Login (this device)</option>
+            <option value="supabase">Secure Cloud Login (Email + Password, multi-user)</option>
+          </select>
         </div>
+
+        <div id="localLoginBox">
+          <div class="field"><label>Username</label><input id="loginUser" placeholder="Enter username" autocomplete="username" /></div>
+          <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password" /></div>
+          <div class="row" style="margin-top:8px;">
+            <button class="primary" onclick="doLogin()">Login</button>
+            <button class="link" onclick="showReset()">Forgot / Change password?</button>
+          </div>
+        </div>
+
+        <div id="cloudLoginBox" class="hidden">
+          <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="username" /></div>
+          <div class="field"><label>Password</label><input id="loginCloudPass" type="password" placeholder="Enter password" autocomplete="current-password" /></div>
+          <div class="row" style="margin-top:8px;">
+            <button class="primary" onclick="doCloudLogin()">Login</button>
+            <button onclick="doCloudSignup()">Create Account</button>
+          </div>
+          <p class="small muted" style="margin-top:10px;">For multi-user global access: create user accounts with email + password. (Requires Supabase URL/key in Settings.)</p>
+        </div>
+
         <div id="loginMsg" class="msg"></div>
+
         <div id="resetBox" class="hidden" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
-          <h3 style="margin:0 0 6px;font-size:16px;">Password reset (OTP verification)</h3>
-          <p class="small muted" style="margin:0 0 10px;">Enter your registered phone number to receive a verification code. If SMS webhook is not configured, the app will show a local verification code for testing.</p>
-          <div class="field"><label>Registered Phone Number</label><input id="resetPhone" placeholder="e.g. 09XXXXXXXXX" /></div>
-          <div class="row" style="margin-bottom:10px;"><button onclick="sendOTP()">Send OTP</button><span id="otpHint" class="small muted"></span></div>
-          <div class="field"><label>Enter OTP Code</label><input id="resetOtp" placeholder="6-digit code" /></div>
-          <div class="field"><label>New Password</label><input id="resetNewPass" type="password" placeholder="New password" /></div>
-          <div class="row"><button class="primary" onclick="verifyAndReset()">Verify & Update Password</button></div>
+          <h3 style="margin:0 0 6px;font-size:16px;">Password reset</h3>
+          <p class="small muted" style="margin:0 0 10px;">Local mode: phone OTP reset. Cloud mode: email password reset link.</p>
+          <div id="localResetBox">
+            <div class="field"><label>Registered Phone Number</label><input id="resetPhone" placeholder="e.g. 09XXXXXXXXX" /></div>
+            <div class="row" style="margin-bottom:10px;"><button onclick="sendOTP()">Send OTP</button><span id="otpHint" class="small muted"></span></div>
+            <div class="field"><label>Enter OTP Code</label><input id="resetOtp" placeholder="6-digit code" /></div>
+            <div class="field"><label>New Password</label><input id="resetNewPass" type="password" placeholder="New password" /></div>
+            <div class="row"><button class="primary" onclick="verifyAndReset()">Verify & Update Password</button></div>
+          </div>
+          <div id="cloudResetBox" class="hidden">
+            <div class="field"><label>Account Email</label><input id="resetEmail" type="email" placeholder="name@example.com" /></div>
+            <div class="row"><button class="primary" onclick="sendCloudReset()">Send Password Reset Email</button></div>
+          </div>
           <div id="resetMsg" class="msg"></div>
         </div>
+
         <div class="note" style="margin-top:18px;">
-          <strong>Default login (first time):</strong> username <code>admin</code> / password <code>admin123</code><br/>
-          <span class="small muted">Please change the password after first login (Settings).</span>
+          <strong>Default local login (first time):</strong> username <code>admin</code> / password <code>admin123</code><br/>
+          <span class="small muted">For global secure multi-user access, use Supabase Cloud Login after configuring Supabase in Settings.</span>
         </div>
       </div>
     </div>
@@ -194,7 +225,7 @@
         <div class="logo">DV</div>
         <div>
           <h1>DV Manager</h1>
-          <div class="sub">Disbursement Voucher Automation • Professional Finance Workspace</div>
+          <div class="sub">Disbursement Voucher Automation â€¢ Professional Finance Workspace</div>
         </div>
       </div>
       <div class="userbox">
@@ -396,7 +427,7 @@
               <ol style="margin:8px 0 0 18px;">
                 <li>Create a free project at supabase.com.</li>
                 <li>In SQL Editor, run the SQL in <code>app/supabase-setup.sql</code> (included in this folder).</li>
-                <li>Copy Project URL and anon key (Project Settings → API) and paste here.</li>
+                <li>Copy Project URL and anon key (Project Settings â†’ API) and paste here.</li>
                 <li>Click Save DB Settings, then Test Connection.</li>
               </ol>
             </div>
@@ -451,7 +482,10 @@ function loadAuth(){
   saveJSON(AUTH_KEY, def); return def;
 }
 function saveAuth(a){ saveJSON(AUTH_KEY, a); }
-function setSession(user){ localStorage.setItem(SESSION_KEY, JSON.stringify({username:user, at:new Date().toISOString()})); }
+function setSession(sess){
+  if(typeof sess === 'string') sess = { username: sess, mode:'local' };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({at:new Date().toISOString()}, sess||{})));
+}
 function getSession(){ return loadJSON(SESSION_KEY, null); }
 function clearSession(){ localStorage.removeItem(SESSION_KEY); }
 
@@ -465,13 +499,32 @@ function hideMsg(id){ const el=document.getElementById(id); el.style.display='no
 /* =========================
    AUTH / LOGIN
    ========================= */
-function showReset(){ document.getElementById('resetBox').classList.toggle('hidden'); }
+let supabaseClient = null;
+function getSupabaseClient(){
+  const c=getDbConfig();
+  if(!c.url || !c.key) return null;
+  if(!window.supabase) return null;
+  if(!supabaseClient || supabaseClient.__url!==c.url || supabaseClient.__key!==c.key){
+    supabaseClient = window.supabase.createClient(c.url, c.key);
+    supabaseClient.__url=c.url; supabaseClient.__key=c.key;
+  }
+  return supabaseClient;
+}
+function toggleAuthMode(){
+  const mode=document.getElementById('authMode').value;
+  document.getElementById('localLoginBox').classList.toggle('hidden', mode!=='local');
+  document.getElementById('cloudLoginBox').classList.toggle('hidden', mode!=='supabase');
+  document.getElementById('localResetBox').classList.toggle('hidden', mode!=='local');
+  document.getElementById('cloudResetBox').classList.toggle('hidden', mode!=='supabase');
+  hideMsg('loginMsg');
+}
+function showReset(){ document.getElementById('resetBox').classList.toggle('hidden'); toggleAuthMode(); }
 function doLogin(){
   const u=document.getElementById('loginUser').value.trim();
   const p=document.getElementById('loginPass').value;
   const auth=loadAuth();
   if(u===auth.username && p===auth.password){
-    setSession(auth.username);
+    setSession({username:auth.username, mode:'local'});
     document.getElementById('loginPass').value='';
     hideMsg('loginMsg');
     enterApp();
@@ -479,11 +532,51 @@ function doLogin(){
     showMsg('loginMsg','Invalid username or password.','err');
   }
 }
-function logout(){ clearSession(); document.getElementById('appView').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden'); }
+async function doCloudLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginCloudPass').value;
+  const sb=getSupabaseClient();
+  if(!sb){ showMsg('loginMsg','Supabase not configured. Open app in Local mode first, then set Supabase URL/Key in Settings.','err'); return; }
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if(error){ showMsg('loginMsg', 'Cloud login failed: ' + error.message, 'err'); return; }
+  setSession({username: email, mode:'supabase', userId: data.user?.id });
+  hideMsg('loginMsg');
+  enterApp();
+}
+async function doCloudSignup(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginCloudPass').value;
+  const sb=getSupabaseClient();
+  if(!sb){ showMsg('loginMsg','Supabase not configured. Open app in Local mode first, then set Supabase URL/Key in Settings.','err'); return; }
+  if(!email || !password || password.length < 6){ showMsg('loginMsg','Enter valid email and password (min 6 chars).','err'); return; }
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if(error){ showMsg('loginMsg','Signup failed: ' + error.message, 'err'); return; }
+  if(data.session){
+    setSession({username: email, mode:'supabase', userId: data.user?.id });
+    hideMsg('loginMsg'); enterApp();
+  } else {
+    showMsg('loginMsg','Account created. Please check your email for confirmation (if enabled), then login.','ok');
+  }
+}
+async function sendCloudReset(){
+  const email=document.getElementById('resetEmail').value.trim();
+  const sb=getSupabaseClient();
+  if(!sb){ showMsg('resetMsg','Supabase not configured.','err'); return; }
+  if(!email){ showMsg('resetMsg','Enter your account email.','err'); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
+  if(error){ showMsg('resetMsg','Reset failed: '+error.message,'err'); return; }
+  showMsg('resetMsg','Password reset email sent. Check your inbox.','ok');
+}
+async function logout(){
+  try { const sb=getSupabaseClient(); if(sb) await sb.auth.signOut(); } catch(e){}
+  clearSession(); document.getElementById('appView').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden');
+}
 function enterApp(){
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
-  const sess=getSession(); document.getElementById('userPill').textContent='User: ' + ((sess&&sess.username)||'admin');
+  const sess=getSession();
+  const name = (sess && (sess.username || sess.user || 'admin')) || 'admin';
+  document.getElementById('userPill').textContent='User: ' + name;
   loadDbSettingsToForm(); loadAccountSettingsToForm(); refreshDbStatus();
   renderRegister(); renderStats(); renderValidation();
 }
@@ -822,12 +915,12 @@ function renderRegister(){
       <td><button class="link-btn" onclick="loadDV('${escapeHtml(d.dvNo)}')">${escapeHtml(d.dvNo)}</button></td>
       <td>${escapeHtml(d.dvDate||'')}</td>
       <td>${escapeHtml(d.payee||'')}</td>
-      <td title="${escapeHtml(d.purpose||'')}">${escapeHtml((d.purpose||'').slice(0,40))}${(d.purpose||'').length>40?'…':''}</td>
+      <td title="${escapeHtml(d.purpose||'')}">${escapeHtml((d.purpose||'').slice(0,40))}${(d.purpose||'').length>40?'â€¦':''}</td>
       <td style="text-align:right;">${money(d.total)}</td>
       <td>${escapeHtml(d.checkNo||'')}</td>
       <td><span class="status-badge ${statusClass(d.status||'')}" style="font-size:11px;">${escapeHtml(d.status||'')}</span></td>
       <td style="${outStyle}">${escapeHtml(outText)}</td>
-      <td title="${escapeHtml(d.remarks||'')}">${escapeHtml((d.remarks||'').slice(0,28))}${(d.remarks||'').length>28?'…':''}</td>
+      <td title="${escapeHtml(d.remarks||'')}">${escapeHtml((d.remarks||'').slice(0,28))}${(d.remarks||'').length>28?'â€¦':''}</td>
       <td class="no-print"><button class="link-btn" onclick="loadDV('${escapeHtml(d.dvNo)}')">Open</button> <span class="muted">|</span> <button class="link-btn" style="color:#b91c1c" onclick="deleteDV('${escapeHtml(d.dvNo)}')">Delete</button></td>
     </tr>`;
   }).join('');
@@ -946,22 +1039,44 @@ function saveDbSettings(){
   s.dbTable=document.getElementById('dbTable').value.trim() || 'dv_records';
   saveSettings(s); refreshDbStatus(); showMsg('dbMsg','Database settings saved.','ok');
 }
-function supabaseHeaders(){
+async function getAccessToken(){
+  const sb=getSupabaseClient();
+  if(sb){
+    try {
+      const { data } = await sb.auth.getSession();
+      if(data && data.session && data.session.access_token) return data.session.access_token;
+    } catch(e){}
+  }
+  return null;
+}
+async function supabaseHeaders(){
   const c=getDbConfig();
-  return { 'apikey':c.key, 'Authorization':'Bearer '+c.key, 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=representation' };
+  const token = await getAccessToken();
+  const bearer = token || c.key; // use user token when logged in (secure RLS), fallback to anon key
+  return { 'apikey':c.key, 'Authorization':'Bearer '+bearer, 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=representation' };
+}
+async function getCurrentUserId(){
+  const sb=getSupabaseClient();
+  if(sb){
+    try { const { data } = await sb.auth.getUser(); return data?.user?.id || null; } catch(e){}
+  }
+  const sess=getSession(); return sess?.userId || null;
 }
 async function testDbConnection(){
   const c=getDbConfig(); saveDbSettings();
   if(c.mode!=='supabase'){ showMsg('dbMsg','Local mode is active. Data is saved on this device.','info'); return; }
   if(!c.url || !c.key){ showMsg('dbMsg','Please enter Supabase URL and anon key.','err'); return; }
   try{
-    const res=await fetch(c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?select=dv_no&limit=1',{headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
+    const headers = await supabaseHeaders();
+    const res=await fetch(c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?select=dv_no&limit=1',{headers});
     if(!res.ok){ const t=await res.text(); throw new Error(t||('HTTP '+res.status)); }
     showMsg('dbMsg','Connection successful. Supabase table is reachable.','ok');
   }catch(e){ showMsg('dbMsg','Connection failed: '+(e.message||e),'err'); }
 }
-function toCloudRow(d){
+async function toCloudRow(d){
+  const userId = await getCurrentUserId();
   return {
+    user_id: userId || undefined,
     dv_no:d.dvNo, dv_date:d.dvDate||null, payee:d.payee||'', purpose:d.purpose||'', mode:d.mode||'', check_no:d.checkNo||'',
     check_date:d.checkDate||null, total_amount:Number(d.total||0), status:d.status||'', remarks:d.remarks||'',
     prepared_by:d.preparedBy||'', checked_by:d.checkedBy||'', approved_by:d.approvedBy||'', received_by:d.receivedBy||'',
@@ -979,14 +1094,22 @@ function fromCloudRow(r){
 }
 async function upsertCloudRecord(d){
   const c=getDbConfig(); if(c.mode!=='supabase' || !c.url || !c.key) return;
-  const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=dv_no';
-  const res=await fetch(url,{method:'POST',headers:supabaseHeaders(),body:JSON.stringify([toCloudRow(d)])});
+  const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=user_id,dv_no';
+  const row = await toCloudRow(d);
+  const headers = await supabaseHeaders();
+  let res=await fetch(url,{method:'POST',headers,body:JSON.stringify([row])});
+  if(!res.ok){
+    // fallback for old schema without user_id unique
+    const url2=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=dv_no';
+    res=await fetch(url2,{method:'POST',headers,body:JSON.stringify([row])});
+  }
   if(!res.ok) throw new Error(await res.text());
 }
 async function deleteCloudRecord(dvNo){
   const c=getDbConfig(); if(c.mode!=='supabase' || !c.url || !c.key) return;
   const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?dv_no=eq.'+encodeURIComponent(dvNo);
-  const res=await fetch(url,{method:'DELETE',headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
+  const headers = await supabaseHeaders();
+  const res=await fetch(url,{method:'DELETE',headers});
   if(!res.ok) throw new Error(await res.text());
 }
 async function syncToCloud(){
@@ -995,11 +1118,15 @@ async function syncToCloud(){
   const list=loadRegister();
   if(!list.length){ showMsg('dbMsg','No local records to sync.','info'); return; }
   try{
-    // batch upsert
     for(let i=0;i<list.length;i+=100){
-      const chunk=list.slice(i,i+100).map(toCloudRow);
-      const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=dv_no';
-      const res=await fetch(url,{method:'POST',headers:supabaseHeaders(),body:JSON.stringify(chunk)});
+      const chunk=await Promise.all(list.slice(i,i+100).map(toCloudRow));
+      const headers = await supabaseHeaders();
+      let url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=user_id,dv_no';
+      let res=await fetch(url,{method:'POST',headers,body:JSON.stringify(chunk)});
+      if(!res.ok){
+        url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=dv_no';
+        res=await fetch(url,{method:'POST',headers,body:JSON.stringify(chunk)});
+      }
       if(!res.ok) throw new Error(await res.text());
     }
     showMsg('dbMsg','Synced '+list.length+' local record(s) to Supabase.','ok');
@@ -1009,8 +1136,9 @@ async function loadFromCloud(){
   const c=getDbConfig(); saveDbSettings();
   if(c.mode!=='supabase' || !c.url || !c.key){ showMsg('dbMsg','Set Database Mode to Supabase and enter URL + key first.','err'); return; }
   try{
+    const headers = await supabaseHeaders();
     const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?select=*';
-    const res=await fetch(url,{headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
+    const res=await fetch(url,{headers});
     if(!res.ok) throw new Error(await res.text());
     const rows=await res.json();
     const cloud=rows.map(fromCloudRow);
@@ -1068,3 +1196,4 @@ function saveAccountSettings(){
 </script>
 </body>
 </html>
+
