@@ -1,0 +1,21 @@
+{
+  "name": "DV Manager",
+  "short_name": "DV Manager",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0038a8",
+  "description": "Disbursement Voucher Manager - global secure app",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
